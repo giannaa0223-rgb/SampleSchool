@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "A public campus calendar event displayed on the Maplebrook Sample School website and managed by authorized teachers or administrators.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Event display title.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "eventDateIso": {
+          "type": "string",
+          "description": "ISO calendar date (YYYY-MM-DD) used for chronological sorting.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "dateLabel": {
+          "type": "string",
+          "description": "Short uppercase date badge such as OCT 14 or NOV 05.",
+          "minLength": 4,
+          "maxLength": 12
+        },
+        "timeAndLocation": {
+          "type": "string",
+          "description": "Time and campus venue string shown beneath the event title.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional summary of the event for families.",
+          "maxLength": 500
+        },
+        "audience": {
+          "type": "string",
+          "description": "Optional grade band or audience note.",
+          "maxLength": 80
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "Firebase UID of the teacher or admin who created the event.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdByName": {
+          "type": "string",
+          "description": "Display name of the teacher or admin who created the event.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the event was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the event was last modified."
+        }
+      },
+      "required": [
+        "title",
+        "eventDateIso",
+        "dateLabel",
+        "timeAndLocation",
+        "description",
+        "audience",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuthorizedTeacher": {
+      "title": "AuthorizedTeacher",
+      "description": "An educator or administrator email allowlisted to manage Maplebrook calendar events.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Lowercase verified Google account email address.",
+          "minLength": 5,
+          "maxLength": 200,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Teacher or administrator display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "description": "Permission role assigned to the staff member.",
+          "enum": ["teacher", "admin"]
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the staff member currently has active calendar editing access."
+        },
+        "addedByUid": {
+          "type": "string",
+          "description": "UID of the administrator who added this entry.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the staff record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the staff record was last updated."
+        }
+      },
+      "required": [
+        "email",
+        "name",
+        "role",
+        "active",
+        "addedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/calendarEvents/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/CalendarEvent"
+      },
+      "description": "Publicly readable school calendar events managed by authorized teachers and admins."
+    },
+    "/authorizedTeachers/{teacherKey}": {
+      "schema": {
+        "$ref": "#/entities/AuthorizedTeacher"
+      },
+      "description": "Admin-managed roster of authorized teachers allowed to add, edit, and delete calendar events."
+    }
+  }
+}

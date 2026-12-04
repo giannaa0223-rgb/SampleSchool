@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function teacherKeyFromEmail(email) {
+      return email.lower().replace('@', '_at_').replace('\\.', '_dot_');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email.lower() == 'giannaa0223@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser()
+        && exists(/databases/$(database)/documents/authorizedTeachers/$(teacherKeyFromEmail(request.auth.token.email)))
+        && get(/databases/$(database)/documents/authorizedTeachers/$(teacherKeyFromEmail(request.auth.token.email))).data.email == request.auth.token.email.lower()
+        && get(/databases/$(database)/documents/authorizedTeachers/$(teacherKeyFromEmail(request.auth.token.email))).data.active == true
+        && get(/databases/$(database)/documents/authorizedTeachers/$(teacherKeyFromEmail(request.auth.token.email))).data.role == 'admin'
+      );
+    }
+
+    function isAuthorizedTeacher() {
+      return isAdmin() || (
+        isVerifiedUser()
+        && exists(/databases/$(database)/documents/authorizedTeachers/$(teacherKeyFromEmail(request.auth.token.email)))
+        && get(/databases/$(database)/documents/authorizedTeachers/$(teacherKeyFromEmail(request.auth.token.email))).data.email == request.auth.token.email.lower()
+        && get(/databases/$(database)/documents/authorizedTeachers/$(teacherKeyFromEmail(request.auth.token.email))).data.active == true
+      );
+    }
+
+    // Entity Validation Blueprints
+    function isValidCalendarEvent(data) {
+      return data.keys().hasAll([
+          'title',
+          'eventDateIso',
+          'dateLabel',
+          'timeAndLocation',
+          'description',
+          'audience',
+          'createdByUid',
+          'createdByName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'eventDateIso',
+          'dateLabel',
+          'timeAndLocation',
+          'description',
+          'audience',
+          'createdByUid',
+          'createdByName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.eventDateIso is string && data.eventDateIso.size() == 10 && data.eventDateIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.dateLabel is string && data.dateLabel.size() >= 4 && data.dateLabel.size() <= 12
+        && data.timeAndLocation is string && data.timeAndLocation.size() >= 2 && data.timeAndLocation.size() <= 120
+        && data.description is string && data.description.size() <= 500
+        && data.audience is string && data.audience.size() <= 80
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuthorizedTeacher(data) {
+      return data.keys().hasAll([
+          'email',
+          'name',
+          'role',
+          'active',
+          'addedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'email',
+          'name',
+          'role',
+          'active',
+          'addedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 200
+        && data.email == data.email.lower()
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.role is string && (data.role == 'teacher' || data.role == 'admin')
+        && data.active is bool
+        && data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Publicly readable school calendar events; writable only by verified teachers & admins
+    match /calendarEvents/{eventId} {
+      allow list: if true;
+      allow get: if isValidId(eventId);
+      allow create: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidCalendarEvent(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAuthorizedTeacher();
+      allow update: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidCalendarEvent(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'eventDateIso',
+          'dateLabel',
+          'timeAndLocation',
+          'description',
+          'audience',
+          'updatedAt'
+        ])
+        && isAuthorizedTeacher();
+      allow delete: if isVerifiedUser() && isValidId(eventId) && isAuthorizedTeacher();
+    }
+
+    // Teacher & Admin allowlist (PII isolated to owner get or admin)
+    match /authorizedTeachers/{teacherKey} {
+      allow list: if isAdmin();
+      allow get: if isVerifiedUser() && isValidId(teacherKey) && (
+        isAdmin() || teacherKey == teacherKeyFromEmail(request.auth.token.email)
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(teacherKey)
+        && isValidAuthorizedTeacher(incoming())
+        && teacherKey == teacherKeyFromEmail(incoming().email)
+        && incoming().addedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(teacherKey)
+        && isValidAuthorizedTeacher(incoming())
+        && incoming().email == existing().email
+        && incoming().addedByUid == existing().addedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'role',
+          'active',
+          'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(teacherKey) && isAdmin();
+    }
+  }
+}

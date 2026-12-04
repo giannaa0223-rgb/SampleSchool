@@ -1,0 +1,6 @@
+{
+  "name": "Maplebrook Sample School",
+  "description": "K–5 elementary school website featuring grade-level inquiry bands, arts and math studio programs, principal's note, and interactive campus tour RSVP.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
