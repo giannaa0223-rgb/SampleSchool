@@ -36,7 +36,7 @@ export interface CampusEvent {
 }
 
 export const HERO_IMAGE = {
-  url: '/src/assets/images/hero_classroom_1796354638002.jpg',
+  url: `${import.meta.env.BASE_URL}src/assets/images/hero_classroom_1796354638002.jpg`,
   alt: 'Maplebrook Sample School students painting watercolors and reading together in a sunlit classroom',
 };
 
@@ -55,7 +55,7 @@ export const PRINCIPAL_PROFILE = {
     '“A joyful elementary school feels like a workshop, a library, and a neighborhood porch all at once.”',
   bio:
     'At Maplebrook Sample School, we know children learn deepest when their hands are busy and their questions lead the lesson. Whether fifth graders are mentoring kindergarten reading buddies or testing solar ovens in the garden, every day is built around curiosity and belonging.',
-  imageUrl: '/src/assets/images/principal_portrait_1796354639223.jpg',
+  imageUrl: `${import.meta.env.BASE_URL}src/assets/images/principal_portrait_1796354639223.jpg`,
   imageAlt: 'Portrait of Dr. Elena Vance, Principal at Maplebrook Sample School',
 };
 
@@ -102,7 +102,7 @@ export const STUDIO_PROGRAMS: StudioProgram[] = [
     title: 'Ceramics & Printmaking',
     description:
       'Students work with natural clay, our campus kiln, and woodblock presses to build fine-motor craft and visual storytelling.',
-    imageUrl: '/src/assets/images/program_ceramics_1796354637949.jpg',
+    imageUrl: `${import.meta.env.BASE_URL}src/assets/images/program_ceramics_1796354637949.jpg`,
     imageAlt: 'Elementary students shaping clay bowls in the ceramics studio',
     fallbackIcon: 'palette',
     facultyLead: 'Ms. Clara Morales, Lead Studio Artist',
@@ -121,7 +121,7 @@ export const STUDIO_PROGRAMS: StudioProgram[] = [
     title: 'Hands-On Math Lab',
     description:
       'Small-group problem solving with geometric tiles, measurement tools, and collaborative logic puzzles tailored to each learner.',
-    imageUrl: '/src/assets/images/program_math_lab_1796354639489.jpg',
+    imageUrl: `${import.meta.env.BASE_URL}src/assets/images/program_math_lab_1796354639489.jpg`,
     imageAlt: 'Wooden geometric math blocks and student graph notebooks on a classroom table',
     fallbackIcon: 'calculate',
     facultyLead: 'Mr. David Chen, K–5 Mathematics Chair',
@@ -140,7 +140,7 @@ export const STUDIO_PROGRAMS: StudioProgram[] = [
     title: 'Neighborhood Garden',
     description:
       'Weekly ecology lessons in our raised courtyard beds where classes track rainfall, study pollinators, and harvest seasonal greens.',
-    imageUrl: '/src/assets/images/program_garden_1796354637050.jpg',
+    imageUrl: `${import.meta.env.BASE_URL}src/assets/images/program_garden_1796354637050.jpg`,
     imageAlt: 'Students watering raised wooden garden beds in the schoolyard',
     fallbackIcon: 'yard',
     facultyLead: 'Mx. Jordan Patel, Ecology Educator',
